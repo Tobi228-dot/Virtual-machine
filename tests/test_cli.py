@@ -1,4 +1,4 @@
-"""Проверки CLI и отсутствия записи машинного кода на первом этапе."""
+"""Проверки CLI и записи машинного кода."""
 
 import contextlib
 import io
@@ -14,11 +14,14 @@ from src.main import main
 PROJECT = Path(__file__).resolve().parent.parent
 SPECIFICATION = PROJECT / "examples/specification.asm"
 EXPECTED = (
-    "A=107, B=712, C=15\n"
-    "A=50, B=8, C=8\n"
-    "A=21, B=14, C=1\n"
-    "A=37, B=10, C=13\n"
+    "Команд ассемблировано: 4\n"
+    "0x6B, 0x64, 0x01, 0x1E\n"
+    "0x32, 0x44\n"
+    "0x15, 0x0F\n"
+    "0x25, 0x6D\n"
 )
+EXPECTED_BYTES = bytes([0x6B, 0x64, 0x01, 0x1E, 0x32, 0x44,
+                        0x15, 0x0F, 0x25, 0x6D])
 
 
 def capture_main(arguments):
@@ -34,7 +37,7 @@ class CliTests(unittest.TestCase):
     """Проверить аргументы, пути, вывод тестов и пользовательские ошибки."""
 
     def test_testing_output(self):
-        """Тестовый режим воспроизводит поля всех примеров спецификации."""
+        """Тестовый режим воспроизводит байты всех примеров спецификации."""
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory) / "program.bin"
             code, output, errors = capture_main(
@@ -42,17 +45,17 @@ class CliTests(unittest.TestCase):
                  "--test"],
             )
             self.assertEqual((code, output, errors), (0, EXPECTED, ""))
-            self.assertFalse(target.exists())
+            self.assertEqual(target.read_bytes(), EXPECTED_BYTES)
 
-    def test_normal_mode_preserves_output(self):
-        """Первый этап не перезаписывает существующий двоичный файл."""
+    def test_normal_mode_writes_output(self):
+        """Обычный режим записывает двоичный файл и выводит число команд."""
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory) / "program.bin"
             target.write_bytes(b"original")
             result = capture_main(["--source", str(SPECIFICATION),
                                    "--output", str(target)])
-            self.assertEqual(result, (0, "", ""))
-            self.assertEqual(target.read_bytes(), b"original")
+            self.assertEqual(result, (0, "Команд ассемблировано: 4\n", ""))
+            self.assertEqual(target.read_bytes(), EXPECTED_BYTES)
 
     def test_invalid_source(self):
         """Ошибочный исходник не даёт частичного вывода и traceback."""
@@ -100,7 +103,8 @@ class CliTests(unittest.TestCase):
                  str(Path(directory) / "out.bin"), "--test"],
             )
             self.assertEqual(code, 0)
-            self.assertEqual(output, "A=107, B=712, C=15\n")
+            self.assertEqual(output, "Команд ассемблировано: 1\n"
+                             "0x6B, 0x64, 0x01, 0x1E\n")
 
     def test_invalid_output_paths(self):
         """Нельзя выбрать каталог, исходник или отсутствующую папку."""
