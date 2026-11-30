@@ -1,5 +1,7 @@
 """Интерпретация команд с раздельной памятью программы и данных."""
 
+import math
+
 from .codec import decode_instruction
 from .instructions import MAX_REGISTER, Opcode
 
@@ -25,6 +27,7 @@ class Machine:
             Opcode.LOAD_CONSTANT: self.load_constant,
             Opcode.READ_MEMORY: self.read_memory,
             Opcode.WRITE_MEMORY: self.write_memory,
+            Opcode.SQUARE_ROOT: self.square_root,
         }
 
     def address(self, register):
@@ -47,6 +50,19 @@ class Machine:
     def write_memory(self, instruction):
         """Записать R[B] в M[R[C]]."""
         self.memory[self.address(instruction.c)] = self.registers[instruction.b]
+
+    def square_root(self, instruction):
+        """Записать sqrt(M[R[B]]) в M[R[C]], сохранив исходные регистры."""
+        value = self.memory[self.address(instruction.b)]
+        target = self.address(instruction.c)
+        try:
+            result = math.sqrt(value)
+        except (ValueError, TypeError, OverflowError) as error:
+            message = "sqrt требует неотрицательного конечного числа"
+            raise MachineError(message) from error
+        if not math.isfinite(result):
+            raise MachineError("sqrt не может сохранить бесконечность или NaN")
+        self.memory[target] = result
 
     def run(self):
         """Декодировать и выполнять команды последовательно до конца файла."""

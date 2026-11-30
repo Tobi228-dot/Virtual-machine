@@ -92,11 +92,15 @@ class MachineTests(unittest.TestCase):
             with self.assertRaises(MachineError):
                 machine.dump(start, end)
 
-    def test_sqrt_is_not_implemented_yet(self):
-        """На третьем этапе sqrt не исполняется молча как пустая команда."""
+    def test_sqrt_uses_indirect_memory(self):
+        """sqrt берёт исходное число и сохраняет результат по адресам из R."""
         machine = Machine(assemble("M[R[1]] = sqrt(M[R[0]])"))
-        with self.assertRaisesRegex(MachineError, "не реализована"):
-            machine.run()
+        machine.registers[0], machine.registers[1] = 100, 200
+        machine.memory[100] = 81
+        machine.run()
+        self.assertEqual(machine.memory[200], 9.0)
+        self.assertEqual(machine.memory[100], 81)
+        self.assertEqual(machine.registers[:2], [100, 200])
 
     def test_cli_json_dump(self):
         """CLI читает бинарный файл и сохраняет ровно выбранные адреса."""
