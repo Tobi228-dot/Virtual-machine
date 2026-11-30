@@ -1,11 +1,18 @@
 """Кодирование команд УВМ в машинное представление little-endian."""
 
-from .instructions import AssemblyError, Opcode, validate_fields
+from .instructions import (
+    AssemblyError, Instruction, MAX_CONSTANT, MAX_REGISTER, Opcode,
+    validate_fields,
+)
 
 
 OPCODE_BITS = 7
 REGISTER_C_SHIFT = 11
 CONSTANT_C_SHIFT = 25
+OPCODE_MASK = (1 << OPCODE_BITS) - 1
+CONSTANT_USED_BITS = 29
+REGISTER_USED_BITS = 15
+MIN_OFFSET = 0
 COMMAND_SIZES = {
     Opcode.LOAD_CONSTANT: 4,
     Opcode.READ_MEMORY: 2,
@@ -36,3 +43,28 @@ def encode_program(instructions):
 def format_bytes(data):
     """Представить команду как 0xXX, 0xYY в формате тестов задания."""
     return ", ".join(f"0x{value:02X}" for value in data)
+
+
+def decode_instruction(data, offset):
+    """Прочитать одну машинную команду, вернуть объект и следующее смещение."""
+    if not MIN_OFFSET <= offset < len(data):
+        raise AssemblyError("Смещение команды вне программы")
+    try:
+        opcode = Opcode(data[offset] & OPCODE_MASK)
+    except ValueError as error:
+        raise AssemblyError(f"Неизвестная команда по смещению {offset}") \
+            from error
+    end = offset + COMMAND_SIZES[opcode]
+    if end > len(data):
+        raise AssemblyError(f"Обрезанная команда по смещению {offset}")
+    word = int.from_bytes(data[offset:end], byteorder="little")
+    b_mask, c_shift = MAX_REGISTER, REGISTER_C_SHIFT
+    used_bits = REGISTER_USED_BITS
+    if opcode == Opcode.LOAD_CONSTANT:
+        b_mask, c_shift = MAX_CONSTANT, CONSTANT_C_SHIFT
+        used_bits = CONSTANT_USED_BITS
+    if word >> used_bits:
+        raise AssemblyError(f"Ненулевые резервные биты по смещению {offset}")
+    instruction = Instruction(opcode, (word >> OPCODE_BITS) & b_mask,
+                              (word >> c_shift) & MAX_REGISTER)
+    return instruction, end

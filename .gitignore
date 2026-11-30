@@ -13,3 +13,4 @@ dist/
 .vscode/
 .DS_Store
 *.bin
+*.dump.json
