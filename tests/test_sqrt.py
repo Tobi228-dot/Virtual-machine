@@ -17,7 +17,7 @@ class SqrtTests(unittest.TestCase):
 
     def test_assembled_example(self):
         """Собранный пример даёт корень квадрата и иррациональный результат."""
-        source = (PROJECT / "examples/sqrt.asm").read_text()
+        source = (PROJECT / "examples/sqrt.asm").read_text(encoding="utf-8")
         machine = Machine(encode_program(parse_program(source)))
         machine.run()
         self.assertEqual(machine.memory[200], 9.0)

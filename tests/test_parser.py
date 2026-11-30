@@ -17,7 +17,8 @@ class ParserTests(unittest.TestCase):
 
     def test_specification_examples(self):
         """Все четыре команды дают поля, указанные в PDF, в нужном порядке."""
-        source = (PROJECT / "examples/specification.asm").read_text()
+        path = PROJECT / "examples/specification.asm"
+        source = path.read_text(encoding="utf-8")
         instructions = parse_program(source)
         fields = [(int(item.a), item.b, item.c) for item in instructions]
         self.assertEqual(fields, [(107, 712, 15), (50, 8, 8),

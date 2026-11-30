@@ -60,7 +60,7 @@ class MachineTests(unittest.TestCase):
 
     def test_copy_array(self):
         """Программа копирует три значения и сохраняет исходный массив."""
-        source = (PROJECT / "examples/copy.asm").read_text()
+        source = (PROJECT / "examples/copy.asm").read_text(encoding="utf-8")
         machine = Machine(assemble(source))
         machine.run()
         self.assertEqual(machine.memory[100:103], [4, 9, 16])
@@ -104,7 +104,7 @@ class MachineTests(unittest.TestCase):
 
     def test_cli_json_dump(self):
         """CLI читает бинарный файл и сохраняет ровно выбранные адреса."""
-        source = (PROJECT / "examples/copy.asm").read_text()
+        source = (PROJECT / "examples/copy.asm").read_text(encoding="utf-8")
         with tempfile.TemporaryDirectory() as directory:
             program, dump = Path(directory) / "in.bin", Path(directory) / "out"
             program.write_bytes(assemble(source))
@@ -112,7 +112,7 @@ class MachineTests(unittest.TestCase):
                 result = main(["--program", str(program), "--dump", str(dump),
                                "--start", "200", "--end", "202"])
             self.assertEqual(result, 0)
-            data = json.loads(dump.read_text())
+            data = json.loads(dump.read_text(encoding="utf-8"))
             self.assertEqual(data, {"start": 200, "end": 202,
                                    "memory": {"200": 4, "201": 9, "202": 16}})
 
@@ -127,7 +127,7 @@ class MachineTests(unittest.TestCase):
                 result = main(["--program", str(program), "--dump", str(dump),
                                "--start", "0", "--end", "0"])
             self.assertEqual(result, 2)
-            self.assertEqual(dump.read_text(), "old")
+            self.assertEqual(dump.read_text(encoding="utf-8"), "old")
             self.assertNotIn("Traceback", errors.getvalue())
 
 

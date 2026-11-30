@@ -2,6 +2,7 @@
 
 import contextlib
 import io
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -137,6 +138,7 @@ class CliTests(unittest.TestCase):
                      "--output", str(Path(directory) / "program.bin"),
                      "--test"], cwd=PROJECT, capture_output=True,
                     encoding="utf-8", check=False,
+                    env=dict(os.environ, PYTHONIOENCODING="utf-8"),
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout, EXPECTED)
